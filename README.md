@@ -65,3 +65,52 @@ RViz2 still works exactly as before (all four markers are on the same `marker` t
 ```bash
 rviz2 -d forward_kinematics.rviz           # in a third terminal
 ```
+
+### Simulating on your laptop (no robot)
+
+`sim.launch.py` replaces the robot with `fake_joint_states.py`, which sweeps every joint within
+its URDF limits, and starts robot_state_publisher, `forward_kinematics.py` and RViz2 (with
+`sim.rviz`). If your FK is right, each sphere stays on its foot as the legs move.
+`marker_relay.py` bundles the four `/marker` spheres into one `/marker_array` message for RViz,
+because RViz on a laptop drops individual markers under load and random legs then lag. `run_sim.sh` activates the conda
+env (`CONDA_ENV`, default `ros2_jazzy`) and sources the workspace with `pupper_v3_description`
+(`PUPPER_WS`, default `~/pupperv3-monorepo/ros2_ws`) first:
+
+```bash
+./run_sim.sh                 # all joints sweep
+./run_sim.sh mode:=one       # one joint at a time (logs which), to find the wrong transform
+./run_sim.sh speed:=0.3      # slower
+./run_sim.sh fk:=false       # run forward_kinematics.py yourself in another terminal
+```
+
+In that other terminal, `source ros_env.sh` first (it sets up the same conda env, workspace and
+ROS network settings), then `python3 forward_kinematics.py`.
+
+### RViz on your laptop, legs from the real Pupper
+
+The Pupper's `.bashrc` keeps ROS on the robot (`ROS_LOCALHOST_ONLY=1`), so open it up in the
+terminal you launch from, and point each side at the other's IP (multicast discovery often
+doesn't work on campus WiFi). Pick a domain ID nobody else uses, e.g. your group number, and use
+it on both sides. Your laptop's IP: `ipconfig getifaddr en0`; the Pupper's: `ip a` on the robot.
+
+On the Pupper (over SSH):
+
+```bash
+unset ROS_LOCALHOST_ONLY
+export ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET ROS_STATIC_PEERS=<laptop-ip> ROS_DOMAIN_ID=<group#>
+ros2 launch forward_kinematics.launch.py
+```
+
+On the laptop (RViz + marker relay; `forward_kinematics.py` runs here and holds the legs limp):
+
+```bash
+ROS_DOMAIN_ID=<group#> PUPPER_IP=<pupper-ip> ./run_sim.sh fk:=false
+```
+
+```bash
+ROS_DOMAIN_ID=<group#> PUPPER_IP=<pupper-ip> source ros_env.sh && python3 forward_kinematics.py
+```
+
+If RViz shows no robot, check `ros2 topic list` on the laptop (after `source ros_env.sh` with the
+same variables) shows `/joint_states`. If not, the WiFi may block traffic between devices: use the
+viser viewer over `ssh -L` instead.

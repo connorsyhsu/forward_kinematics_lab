@@ -96,42 +96,40 @@ class ForwardKinematics(Node):
             ]
         )
 
-    def rotation_y(self, angle):
+    def rotation_y(self,angle):
         ## TODO: Implement the rotation matrix about the y-axis
-        # return np.array([
-        # ])
-        raise NotImplementedError()
+        return np.array([
+                [np.cos(angle),0,np.sin(angle),0],
+                [0,1,0,0],
+                [-np.sin(angle),0,np.cos(angle),0],
+                [0,0,0,1]
+             ])
+      
 
-    def rotation_z(self, angle):
+    def rotation_z(self,angle):
         ## TODO: Implement the rotation matrix about the z-axis
-        # return np.array([
-        # ])
-        raise NotImplementedError()
+        print("#####################################")
+        print(angle)
+        return np.array([
+                [np.cos(angle),-np.sin(angle),0,0],
+                [np.sin(angle),np.cos(angle),0,0],
+                [0,0,1,0],
+                [0,0,0,1]])
+          
+         
 
-    def translation(self, x, y, z):
-        ## TODO: Implement the translation matrix
-        # return np.array([
-        # ])
-        raise NotImplementedError()
+    def translation(self,x, y, z):
+            ## TODO: Implement the translation matrix
+            return np.array([
+            [1,0,0,x],
+            [0,1,0,y],
+            [0,0,1,z],
+            [0,0,0,1],
+            ])
+            
 
-    ######################## Per-leg forward kinematics ########################
-    #
-    # Each function takes the three joint angles of one leg (hip abduction/adduction,
-    # hip flexion/extension, knee) and returns the position of that leg's end effector
-    # (the foot) as a 3-vector in the base_link frame.
-    #
-    # Hip motor (joint 1) positions in base_link, as in the lab diagrams. Each is
-    # followed by the 0.039 offset from motor 1 to motor 2, expressed in the frame
-    # of motor 1 (see the leg_front_l_1 -> leg_front_l_2 diagram).
-    #
-    #   leg        x        y
-    #   front_l   +0.07500  +0.04450
-    #   front_r   +0.07500  -0.04450
-    #   back_l    -0.07500  +0.03350
-    #   back_r    -0.07500  -0.03350
-    #
-    # The right legs are mirror images of the left legs. Move each leg by hand and check
-    # that its marker follows the foot to verify your transforms.
+       
+       
 
     def fk_front_left(self, theta1, theta2, theta3):
         rotation_x, rotation_y, rotation_z, translation = (
@@ -141,60 +139,51 @@ class ForwardKinematics(Node):
             self.translation,
         )
 
-        ############# Motor conventions according to slides #########
-
-        # T_0_1 (base_link to leg_front_l_1)
-        T_0_1 = translation(0.07500, 0.04450, 0) @ rotation_x(1.57080) @ rotation_z(-theta1)
-
-        # T_1_2 (leg_front_l_1 to leg_front_l_2)
-        ## TODO: Implement the transformation matrix from leg_front_l_1 to leg_front_l_2
-        T_1_2 = None
-
+        T_0_1 = self.translation(0.07500, 0.0445, 0) @ rotation_x(1.57080) @ rotation_z(-theta1)
+       
+        #T_1_2 (leg_front_l_1 to leg_front_l_2) ## 
+        T_1_2 = self.translation(0, 0, -0.039) @ rotation_y(-1.57080) @ rotation_z(theta2)
+       
         # T_2_3 (leg_front_l_2 to leg_front_l_3)
-        ## TODO: Implement the transformation matrix from leg_front_l_2 to leg_front_l_3
-        T_2_3 = None
-
-        # T_3_ee (leg_front_l_3 to end-effector)
-        T_3_ee = None
-
-        # TODO: Compute the final transformation. T_0_ee is the multiplication of the previous transformation matrices
-        T_0_ee = None
-
-        # TODO: Extract the end-effector position. The end effector position is a 3x1 vector (not in homogenous coordinates)
-        end_effector_position = None
-
+       
+        T_2_3 = self.translation(0,-0.0494, 0.0685) @ rotation_y(1.57080) @ rotation_z(-theta3)
+       
+        #T_3_ee (leg_front_l_3 to end-effector)
+        T_3_ee = self.translation(0.06231, -0.06216, -0.018)
+       
+     
+        T_0_ee = T_0_1 @ T_1_2 @ T_2_3 @ T_3_ee @np.array([0,0,0,1])
+        #T_0_ee=T_0_1
+        
+        end_effector_position = T_0_ee[:3]
+       
+       
         return end_effector_position
-
     def fk_front_right(self, theta1, theta2, theta3):
-        rotation_x, rotation_y, rotation_z, translation = (
-            self.rotation_x,
-            self.rotation_y,
-            self.rotation_z,
-            self.translation,
-        )
-
-        ## TODO: Implement the forward kinematics of the front-right leg, following the same
-        ## structure as fk_front_left (T_0_1, T_1_2, T_2_3, T_3_ee, T_0_ee). See the hip origin table above.
-
-        # T_0_1 (base_link to leg_front_r_1)
-        T_0_1 = None
-
-        # T_1_2 (leg_front_r_1 to leg_front_r_2)
-        T_1_2 = None
-
-        # T_2_3 (leg_front_r_2 to leg_front_r_3)
-        T_2_3 = None
-
-        # T_3_ee (leg_front_r_3 to end-effector)
-        T_3_ee = None
-
-        # Compute the final transformation
-        T_0_ee = None
-
-        # Extract the end-effector position
-        end_effector_position = None
-
-        return end_effector_position
+            rotation_x, rotation_y, rotation_z, translation = (
+                self.rotation_x,
+                self.rotation_y,
+                self.rotation_z,
+                self.translation,
+            )
+            T_0_1 = self.translation(0.07500, -0.0445, 0) @ self.rotation_x(1.57080) @ self.rotation_z(theta1)
+                   
+            #T_1_2 (leg_front_l_1 to leg_front_l_2) ## 
+            T_1_2 = self.translation(0, 0, 0.039) @ self.rotation_y(-1.57080) @ self.rotation_z(theta2)
+                   
+            # T_2_3 (leg_front_l_2 to leg_front_l_3)
+                   
+            T_2_3 = self.translation(0,-0.0494, 0.0685) @ self.rotation_y(1.57080) @ self.rotation_z(theta3)
+                   
+            #T_3_ee (leg_front_l_3 to end-effector)
+            T_3_ee = self.translation(0.06231, -0.06216, 0.018)
+                   
+                 
+            T_0_ee = T_0_1 @ T_1_2 @ T_2_3 @ T_3_ee @np.array([0,0,0,1])
+            #T_0_ee=T_0_1
+                    
+            end_effector_position = T_0_ee[:3]
+            return end_effector_position
 
     def fk_back_left(self, theta1, theta2, theta3):
         rotation_x, rotation_y, rotation_z, translation = (
@@ -204,29 +193,24 @@ class ForwardKinematics(Node):
             self.translation,
         )
 
-        ## TODO: Implement the forward kinematics of the back-left leg, following the same
-        ## structure as fk_front_left (T_0_1, T_1_2, T_2_3, T_3_ee, T_0_ee). See the hip origin table above.
-
-        # T_0_1 (base_link to leg_back_l_1)
-        T_0_1 = None
-
-        # T_1_2 (leg_back_l_1 to leg_back_l_2)
-        T_1_2 = None
-
-        # T_2_3 (leg_back_l_2 to leg_back_l_3)
-        T_2_3 = None
-
-        # T_3_ee (leg_back_l_3 to end-effector)
-        T_3_ee = None
-
-        # Compute the final transformation
-        T_0_ee = None
-
-        # Extract the end-effector position
-        end_effector_position = None
-
+        T_0_1 = translation(-0.07500, 0.0335, 0) @ rotation_x(1.57080) @ rotation_z(-theta1)
+               
+        #T_1_2 (leg_front_l_1 to leg_front_l_2) ## 
+        T_1_2 = translation(0, 0, -0.039) @ rotation_y(-1.57080) @ rotation_z(theta2)
+               
+        # T_2_3 (leg_front_l_2 to leg_front_l_3)
+               
+        T_2_3 = translation(0,-0.0494, 0.0685) @ rotation_y(1.57080) @ rotation_z(-theta3)
+               
+        #T_3_ee (leg_front_l_3 to end-effector)
+        T_3_ee = translation(0.06231, -0.06216, -0.018)
+               
+             
+        T_0_ee = T_0_1 @ T_1_2 @ T_2_3 @ T_3_ee @np.array([0,0,0,1])
+        #T_0_ee=T_0_1
+                
+        end_effector_position = T_0_ee[:3]
         return end_effector_position
-
     def fk_back_right(self, theta1, theta2, theta3):
         rotation_x, rotation_y, rotation_z, translation = (
             self.rotation_x,
@@ -235,31 +219,24 @@ class ForwardKinematics(Node):
             self.translation,
         )
 
-        ## TODO: Implement the forward kinematics of the back-right leg, following the same
-        ## structure as fk_front_left (T_0_1, T_1_2, T_2_3, T_3_ee, T_0_ee). See the hip origin table above.
-
-        # T_0_1 (base_link to leg_back_r_1)
-        T_0_1 = None
-
-        # T_1_2 (leg_back_r_1 to leg_back_r_2)
-        T_1_2 = None
-
-        # T_2_3 (leg_back_r_2 to leg_back_r_3)
-        T_2_3 = None
-
-        # T_3_ee (leg_back_r_3 to end-effector)
-        T_3_ee = None
-
-        # Compute the final transformation
-        T_0_ee = None
-
-        # Extract the end-effector position
-        end_effector_position = None
-
+        T_0_1 = translation(-0.07500, -0.0335, 0) @ rotation_x(1.57080) @ rotation_z(theta1)
+               
+        #T_1_2 (leg_front_l_1 to leg_front_l_2) ## 
+        T_1_2 = translation(0, 0, 0.039) @ rotation_y(-1.57080) @ rotation_z(theta2)
+               
+        # T_2_3 (leg_front_l_2 to leg_front_l_3)
+               
+        T_2_3 = translation(0,-0.0494, 0.0685) @ rotation_y(1.57080) @ rotation_z(theta3)
+               
+        #T_3_ee (leg_front_l_3 to end-effector)
+        T_3_ee = translation(0.06231, -0.06216, 0.018)
+               
+             
+        T_0_ee = T_0_1 @ T_1_2 @ T_2_3 @ T_3_ee @np.array([0,0,0,1])
+        #T_0_ee=T_0_1
+                
+        end_effector_position = T_0_ee[:3]
         return end_effector_position
-
-    ######################## Publishing ########################
-
     def make_marker(self, leg, marker_id, end_effector_position):
         marker = Marker()
         marker.header.frame_id = "base_link"
